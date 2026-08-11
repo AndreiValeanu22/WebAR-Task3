@@ -1,0 +1,126 @@
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Task 3 - WebAR MindAR</title>
+    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.2/dist/mindar-image-aframe.prod.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/c-frame/aframe-extras@7.0.0/dist/aframe-extras.min.js"></script>
+    
+    <style>
+      body {
+        margin: 0;
+        overflow: hidden;
+        font-family: sans-serif;
+      }
+      #ui-container {
+        position: absolute;
+        bottom: 30px;
+        left: 0;
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        gap: 15px;
+        z-index: 100;
+        pointer-events: none;
+      }
+      button {
+        padding: 15px 25px;
+        font-size: 16px;
+        font-weight: bold;
+        border: none;
+        border-radius: 25px;
+        background: rgba(255, 255, 255, 0.9);
+        box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        cursor: pointer;
+        pointer-events: auto;
+        transition: transform 0.1s;
+      }
+      button:active {
+        transform: scale(0.95);
+      }
+      #status {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        background: rgba(0, 0, 0, 0.7);
+        color: white;
+        padding: 10px;
+        border-radius: 8px;
+        z-index: 100;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="status">Scaneaza imaginea target!</div>
+    <div id="ui-container">
+      <button id="colorBtn">Schimba Culoarea 🎨</button>
+      <button id="animBtn">Joaca Animatie 🎬</button>
+    </div>
+
+    <!-- mindar-image = sursa fisierului .mind -->
+    <a-scene mindar-image="imageTargetSrc: ./targets.mind;" color-space="sRGB" renderer="colorManagement: true, physicallyCorrectLights" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+      <a-assets>
+        <!-- Modelul Fox din folderul fox -->
+        <a-asset-item id="foxModel" src="./fox/scene.gltf"></a-asset-item>
+      </a-assets>
+
+      <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+      <a-entity mindar-image-target="targetIndex: 0" id="targetEntity">
+        <!-- Model afisat peste target -->
+        <!-- Folosim animatia 'Survey' ca default -->
+        <a-gltf-model 
+          id="myModel" 
+          rotation="0 0 0" 
+          position="0 0 0" 
+          scale="0.005 0.005 0.005" 
+          src="#foxModel" 
+          animation-mixer="clip: Survey; loop: repeat; timeScale: 1">
+        </a-gltf-model>
+      </a-entity>
+    </a-scene>
+
+    <script>
+      const targetEntity = document.querySelector('#targetEntity');
+      const myModel = document.querySelector('#myModel');
+      const colorBtn = document.querySelector('#colorBtn');
+      const animBtn = document.querySelector('#animBtn');
+      const status = document.querySelector('#status');
+
+      targetEntity.addEventListener("targetFound", event => {
+        status.innerText = "Imagine detectata! ✅";
+        status.style.background = "rgba(0, 150, 0, 0.7)";
+      });
+
+      targetEntity.addEventListener("targetLost", event => {
+        status.innerText = "Scaneaza imaginea target...";
+        status.style.background = "rgba(0, 0, 0, 0.7)";
+      });
+
+      // Animatiile din modelul Fox
+      const animations = ['Survey', 'Walk', 'Run'];
+      let currentAnim = 0;
+
+      animBtn.addEventListener("click", () => {
+        currentAnim = (currentAnim + 1) % animations.length;
+        myModel.setAttribute("animation-mixer", `clip: ${animations[currentAnim]}; loop: repeat; timeScale: 1`);
+      });
+
+      // Culori simple
+      const colors = ['#ffffff', '#ffaaaa', '#aaffaa', '#aaaaff', '#ffffaa'];
+      let currentColor = 0;
+
+      colorBtn.addEventListener("click", () => {
+        currentColor = (currentColor + 1) % colors.length;
+        const mesh = myModel.getObject3D('mesh');
+        if (mesh) {
+          mesh.traverse((node) => {
+            if (node.isMesh) {
+              node.material.color.set(colors[currentColor]);
+            }
+          });
+        }
+      });
+    </script>
+  </body>
+</html>
